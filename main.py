@@ -1,4 +1,5 @@
 from app.core.database import init_database
+from app.services.ingestion import import_jobs
 
 
 def print_banner():
@@ -16,6 +17,13 @@ def main():
     init_database()
 
     print("Database initialized successfully.")
+
+    print("\nImporting job data...")
+
+    import_jobs("data/raw/jobs.csv")
+
+    print("Job data imported successfully.")
+
     print("\nAtlas is ready.")
 
 
