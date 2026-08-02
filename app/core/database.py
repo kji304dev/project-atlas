@@ -36,5 +36,7 @@ def init_database():
 
     # Import models so SQLAlchemy knows about them
     from app.models import job
+    from app.models import skill
+    from app.models import job_skill
 
     Base.metadata.create_all(bind=engine)
