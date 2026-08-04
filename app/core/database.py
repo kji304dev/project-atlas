@@ -38,5 +38,6 @@ def init_database():
     from app.models import job
     from app.models import skill
     from app.models import job_skill
+    from app.models import user_profile
 
     Base.metadata.create_all(bind=engine)
