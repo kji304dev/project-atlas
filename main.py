@@ -3,6 +3,10 @@ from app.services.ingestion import import_jobs
 from app.services.profile import create_profile
 from app.services.skill_extraction import process_jobs
 from app.services.skill_analysis import analyze_skill_demand
+from app.services.career_paths import seed_career_paths
+from app.services.career_requirements import load_career_requirements
+from app.services.career_matching import analyze_career_matches
+from app.services.transition_scoring import analyze_transition_scores
 
 
 def print_banner():
@@ -35,11 +39,28 @@ def main():
 
     analyze_skill_demand()
 
+    print("\nLoading career paths...")
+
+    seed_career_paths()
+
+    print("\nLoading career requirements...")
+
+    load_career_requirements()
+
     print("\nCreating user profile...")
 
     create_profile()
 
-    print("\nAtlas is ready.")
+    print("\nAnalyzing career matches...")
+
+    analyze_career_matches()
+
+    print("\nCalculating transition scores...")
+
+    analyze_transition_scores()
+
+    
+    print("\nAtlas is ready to help you find your next career move!")
 
 
 if __name__ == "__main__":
