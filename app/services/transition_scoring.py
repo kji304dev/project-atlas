@@ -2,29 +2,85 @@ from app.core.database import SessionLocal
 
 from app.models.user_profile import UserProfile
 from app.models.career_path import CareerPath
+from app.models.career_skill import CareerSkill
+from app.models.skill import Skill
+from app.models.job_skill import JobSkill
 
 
-def salary_score(
-    salary_target,
-    career_salary
+def normalize_skills(skill_text):
+
+    return [
+        skill.strip().lower()
+        for skill in skill_text.split(",")
+    ]
+
+
+def calculate_skill_match(
+    user_skills,
+    required_skills
 ):
-    """
-    Simple salary alignment score.
-    """
 
-    if salary_target <= 120000:
-        return 100
+    if not required_skills:
+        return 0
 
-    if "$150k" in career_salary:
-        return 100
+    matches = 0
 
-    if "$120k" in career_salary:
-        return 80
+    for skill in required_skills:
 
-    return 60
+        if skill.lower() in user_skills:
+            matches += 1
+
+    return round(
+        matches / len(required_skills) * 100
+    )
 
 
-def timeline_score(
+def calculate_market_demand(
+    session,
+    required_skills
+):
+
+    if not required_skills:
+        return 0
+
+    scores = []
+
+    total_jobs = (
+        session.query(JobSkill.job_id)
+        .distinct()
+        .count()
+    )
+
+    for skill in required_skills:
+
+        count = (
+            session.query(JobSkill)
+            .join(
+                Skill,
+                Skill.id == JobSkill.skill_id
+            )
+            .filter(
+                Skill.name == skill
+            )
+            .count()
+        )
+
+        if total_jobs:
+            scores.append(
+                (count / total_jobs) * 100
+            )
+
+
+    if not scores:
+        return 0
+
+
+    return round(
+        sum(scores) / len(scores)
+    )
+
+
+def calculate_timeline_score(
     user_months,
     career_months
 ):
@@ -32,10 +88,23 @@ def timeline_score(
     if career_months <= user_months:
         return 100
 
-    if career_months == user_months + 1:
+    return 60
+
+
+
+def calculate_salary_score(
+    target_salary,
+    salary_range
+):
+
+    if "$150k" in salary_range:
+        return 100
+
+    if "$120k" in salary_range:
         return 80
 
     return 60
+
 
 
 def calculate_transition_score(
@@ -46,14 +115,23 @@ def calculate_transition_score(
 ):
 
     return round(
+
         (skill_match * .40)
+
         +
+
         (demand * .30)
+
         +
+
         (timeline * .20)
+
         +
+
         (salary * .10)
+
     )
+
 
 
 def analyze_transition_scores():
@@ -67,36 +145,87 @@ def analyze_transition_scores():
             .first()
         )
 
+
+        if not user:
+
+            print(
+                "No user profile found."
+            )
+
+            return
+
+
+
+        user_skills = normalize_skills(
+            user.skills
+        )
+
+
         careers = (
             session.query(CareerPath)
             .all()
         )
 
+
         print("\nAtlas Transition Scores")
         print("=" * 50)
 
 
+
         for career in careers:
 
-            # Temporary placeholder.
-            # We will connect this to the matching engine next.
 
-            skill_match = 70
+            career_skills = (
 
-            demand = 80
+                session.query(Skill.name)
 
-            timeline = timeline_score(
+                .join(
+                    CareerSkill,
+                    Skill.id ==
+                    CareerSkill.skill_id
+                )
+
+                .filter(
+                    CareerSkill.career_id ==
+                    career.id
+                )
+
+                .all()
+
+            )
+
+
+            required_skills = [
+                skill[0]
+                for skill in career_skills
+            ]
+
+
+            skill_match = calculate_skill_match(
+                user_skills,
+                required_skills
+            )
+
+
+            demand = calculate_market_demand(
+                session,
+                required_skills
+            )
+
+
+            timeline = calculate_timeline_score(
                 user.timeline_months,
                 career.typical_timeline_months
             )
 
-            salary = salary_score(
+
+            salary = calculate_salary_score(
                 user.salary_target,
                 career.salary_range
             )
 
 
-            score = calculate_transition_score(
+            final_score = calculate_transition_score(
                 skill_match,
                 demand,
                 timeline,
@@ -109,7 +238,23 @@ def analyze_transition_scores():
             )
 
             print(
-                f"Transition Score: {score}%"
+                f"Skill Match: {skill_match}%"
+            )
+
+            print(
+                f"Market Demand: {demand}%"
+            )
+
+            print(
+                f"Timeline Fit: {timeline}%"
+            )
+
+            print(
+                f"Salary Fit: {salary}%"
+            )
+
+            print(
+                f"Transition Score: {final_score}%"
             )
 
 

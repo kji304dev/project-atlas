@@ -7,6 +7,7 @@ from app.services.career_paths import seed_career_paths
 from app.services.career_requirements import load_career_requirements
 from app.services.career_matching import analyze_career_matches
 from app.services.transition_scoring import analyze_transition_scores
+from app.services.recommendations import generate_recommendations
 
 
 def print_banner():
@@ -58,6 +59,10 @@ def main():
     print("\nCalculating transition scores...")
 
     analyze_transition_scores()
+
+    print("\nGenerating recommendations...")
+
+    generate_recommendations()
 
     
     print("\nAtlas is ready to help you find your next career move!")
