@@ -1,13 +1,10 @@
-from sqlalchemy import ForeignKey
+from sqlalchemy import ForeignKey, Float
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base
 
 
 class JobSkill(Base):
-    """
-    Links jobs to skills.
-    """
 
     __tablename__ = "job_skills"
 
@@ -24,4 +21,9 @@ class JobSkill(Base):
     skill_id: Mapped[int] = mapped_column(
         ForeignKey("skills.id"),
         nullable=False
+    )
+
+    confidence: Mapped[float] = mapped_column(
+        Float,
+        default=1.0
     )

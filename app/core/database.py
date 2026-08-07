@@ -41,5 +41,9 @@ def init_database():
     from app.models import user_profile
     from app.models import career_path
     from app.models import career_skill
+    from app.models.skill_relationship import SkillRelationship
+    from app.models.skill_intelligence import SkillIntelligence
+    from app.models.capability_cluster import CapabilityCluster
+    from app.models.cluster_skill import ClusterSkill
 
     Base.metadata.create_all(bind=engine)

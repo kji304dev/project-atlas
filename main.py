@@ -8,6 +8,13 @@ from app.services.career_requirements import load_career_requirements
 from app.services.career_matching import analyze_career_matches
 from app.services.transition_scoring import analyze_transition_scores
 from app.services.recommendations import generate_recommendations
+from app.intelligence.relationship_builder import build_skill_relationships
+from app.intelligence.market_analyzer import (
+    calculate_skill_intelligence,
+    display_skill_intelligence,
+)
+from app.intelligence.cluster_discovery import discover_clusters
+
 
 
 def print_banner():
@@ -36,10 +43,28 @@ def main():
 
     process_jobs()
     
+    print()
+    print("\nBuilding skill intelligence graph...")
+    build_skill_relationships()
+
+    print("Skill intelligence graph built successfully.")
+    
     print("\nAnalyzing skill demand...")
 
     analyze_skill_demand()
 
+    print("\nCalculating skill intelligence...")
+
+    calculate_skill_intelligence()
+
+    print("\nDiscovering capability clusters...")
+
+    discover_clusters()
+    
+    print("\nDisplaying skill intelligence...")
+
+    display_skill_intelligence()
+    
     print("\nLoading career paths...")
 
     seed_career_paths()
