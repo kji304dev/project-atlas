@@ -4,6 +4,11 @@ from app.models.skill import Skill
 from app.models.job_skill import JobSkill
 
 
+# Canonical Atlas skill catalog.
+#
+# These skills exist independently of the current job dataset.
+# Job postings provide evidence of market demand for these skills,
+# but they do not determine whether a skill exists in Atlas.
 SKILL_LIBRARY = [
     "Python",
     "SQL",
@@ -27,6 +32,32 @@ SKILL_LIBRARY = [
 ]
 
 
+def seed_skill_library(session):
+    """
+    Ensure every skill in the canonical Atlas skill catalog
+    exists in the database.
+    """
+
+    for skill_name in SKILL_LIBRARY:
+
+        existing = (
+            session.query(Skill)
+            .filter_by(name=skill_name)
+            .first()
+        )
+
+        if existing:
+            continue
+
+        session.add(
+            Skill(
+                name=skill_name
+            )
+        )
+
+    session.commit()
+
+
 def extract_skills(text):
     """
     Identify known skills from text.
@@ -37,11 +68,11 @@ def extract_skills(text):
     if not text:
         return found
 
-    text = text.lower()
+    text_lower = text.lower()
 
     for skill in SKILL_LIBRARY:
 
-        if skill.lower() in text:
+        if skill.lower() in text_lower:
             found.append(skill)
 
     return found
@@ -49,15 +80,24 @@ def extract_skills(text):
 
 def process_jobs():
     """
-    Extract skills from all job descriptions
-    and create job-skill relationships.
+    Seed the canonical skill library, then extract skills from
+    all job descriptions and create job-skill relationships.
+
+    Running this function repeatedly is safe.
     """
 
     session = SessionLocal()
 
     try:
 
-        jobs = session.query(JobPosting).all()
+        # Ensure the complete canonical skill catalog exists.
+        seed_skill_library(session)
+
+        # Extract skills from all job postings.
+        jobs = (
+            session.query(JobPosting)
+            .all()
+        )
 
         for job in jobs:
 
@@ -67,7 +107,6 @@ def process_jobs():
 
             for skill_name in skills:
 
-                # Find or create skill
                 skill = (
                     session.query(Skill)
                     .filter_by(name=skill_name)
@@ -75,16 +114,9 @@ def process_jobs():
                 )
 
                 if not skill:
+                    continue
 
-                    skill = Skill(
-                        name=skill_name
-                    )
-
-                    session.add(skill)
-                    session.commit()
-
-
-                # Prevent duplicate job-skill links
+                # Prevent duplicate job-skill relationships.
                 existing_link = (
                     session.query(JobSkill)
                     .filter_by(
@@ -97,14 +129,12 @@ def process_jobs():
                 if existing_link:
                     continue
 
-
                 job_skill = JobSkill(
                     job_id=job.id,
                     skill_id=skill.id
                 )
 
                 session.add(job_skill)
-
 
         session.commit()
 

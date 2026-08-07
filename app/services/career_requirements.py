@@ -1,12 +1,10 @@
 from app.core.database import SessionLocal
-
 from app.models.career_path import CareerPath
 from app.models.skill import Skill
 from app.models.career_skill import CareerSkill
 
 
 CAREER_REQUIREMENTS = {
-
     "AI Solutions Engineer": [
         "Python",
         "APIs",
@@ -14,7 +12,6 @@ CAREER_REQUIREMENTS = {
         "AI",
         "Automation",
     ],
-
     "Cloud Security Engineer": [
         "AWS",
         "IAM",
@@ -22,7 +19,6 @@ CAREER_REQUIREMENTS = {
         "Linux",
         "SIEM",
     ],
-
     "Data Engineer": [
         "Python",
         "SQL",
@@ -33,12 +29,10 @@ CAREER_REQUIREMENTS = {
 
 
 def load_career_requirements():
-
     session = SessionLocal()
 
     try:
-
-        for career_name, skills in CAREER_REQUIREMENTS.items():
+        for career_name, skill_names in CAREER_REQUIREMENTS.items():
 
             career = (
                 session.query(CareerPath)
@@ -46,11 +40,10 @@ def load_career_requirements():
                 .first()
             )
 
-            if not career:
+            if career is None:
                 continue
 
-
-            for skill_name in skills:
+            for skill_name in skill_names:
 
                 skill = (
                     session.query(Skill)
@@ -58,35 +51,31 @@ def load_career_requirements():
                     .first()
                 )
 
-                if not skill:
+                if skill is None:
+                    print(f"Skill not found: {skill_name}")
                     continue
 
-
-                exists = (
+                existing = (
                     session.query(CareerSkill)
                     .filter_by(
                         career_id=career.id,
-                        skill_id=skill.id
+                        skill_id=skill.id,
                     )
                     .first()
                 )
 
-                if exists:
+                if existing is not None:
                     continue
 
-
-                link = CareerSkill(
-                    career_id=career.id,
-                    skill_id=skill.id
+                session.add(
+                    CareerSkill(
+                        career_id=career.id,
+                        skill_id=skill.id,
+                    )
                 )
 
-                session.add(link)
-
-
         session.commit()
-
         print("Career requirements loaded.")
-
 
     finally:
         session.close()

@@ -45,5 +45,9 @@ def init_database():
     from app.models.skill_intelligence import SkillIntelligence
     from app.models.capability_cluster import CapabilityCluster
     from app.models.cluster_skill import ClusterSkill
+    from app.models.capability import Capability
+    from app.models.capability_skill import CapabilitySkill
+    from app.models.user_evidence import UserEvidence
+    from app.models.evidence_skill import EvidenceSkill
 
     Base.metadata.create_all(bind=engine)

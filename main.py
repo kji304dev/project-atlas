@@ -57,6 +57,34 @@ def main():
 
     calculate_skill_intelligence()
 
+    print("\nBuilding capability intelligence...")
+
+    from app.intelligence.capability_engine import build_capabilities
+
+    build_capabilities()
+
+    print("Capability intelligence built successfully.")
+
+    print("\nBuilding evidence intelligence...")
+
+    from app.intelligence.evidence_engine import build_evidence
+
+    build_evidence()
+
+    print("Evidence intelligence built successfully.")
+
+    print("\nBuilding evidence-skill relationships...")
+
+    from app.intelligence.evidence_skill_engine import (
+    build_evidence_skill_relationships
+    )
+
+    build_evidence_skill_relationships()
+
+    print(
+    "Evidence-skill relationships built successfully."
+    )
+    
     print("\nDiscovering capability clusters...")
 
     discover_clusters()

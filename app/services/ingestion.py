@@ -1,94 +1,24 @@
 import csv
 
 from app.core.database import SessionLocal
-
 from app.models.job import JobPosting
 from app.models.skill import Skill
 from app.models.job_skill import JobSkill
-
-
-# Temporary skill dictionary
-# This will eventually be replaced by
-# the Atlas skill extraction engine.
-KNOWN_SKILLS = [
-    "Python",
-    "SQL",
-    "AWS",
-    "Linux",
-    "SIEM",
-    "IAM",
-    "Security",
-    "APIs",
-    "LLM",
-    "AI",
-    "Automation",
-    "ETL",
-]
-
-
-def extract_skills(text: str):
-    """
-    Extract skills from job description text.
-
-    Temporary version:
-    Uses known skill matching.
-
-    Future version:
-    NLP/LLM-based extraction.
-    """
-
-    if not text:
-        return []
-
-    found = []
-
-    text_lower = text.lower()
-
-    for skill in KNOWN_SKILLS:
-
-        if skill.lower() in text_lower:
-            found.append(skill)
-
-    return found
-
-
-def get_or_create_skill(session, skill_name: str):
-    """
-    Retrieve an existing skill or create it.
-    """
-
-    skill = (
-        session.query(Skill)
-        .filter(
-            Skill.name == skill_name
-        )
-        .first()
-    )
-
-    if skill:
-        return skill
-
-    skill = Skill(
-        name=skill_name
-    )
-
-    session.add(skill)
-    session.flush()
-
-    return skill
 
 
 def import_jobs(file_path: str):
     """
     Import job postings from a CSV file into Atlas.
 
-    Creates:
-    - JobPosting records
-    - Skill records
-    - JobSkill relationships
+    Existing jobs are skipped so that running the
+    ingestion process repeatedly does not create
+    duplicate postings.
     """
 
     session = SessionLocal()
+
+    imported_count = 0
+    skipped_count = 0
 
     try:
 
@@ -102,40 +32,61 @@ def import_jobs(file_path: str):
 
             for row in reader:
 
+                title = row["title"].strip()
+                company = row["company"].strip()
+                url = row.get("url")
+
+                if url:
+                    url = url.strip()
+
+                existing = None
+
+                # Prefer URL as the unique identifier when available.
+                if url:
+                    existing = (
+                        session.query(JobPosting)
+                        .filter(JobPosting.url == url)
+                        .first()
+                    )
+
+                # Fall back to title + company when no URL exists.
+                if existing is None:
+                    existing = (
+                        session.query(JobPosting)
+                        .filter(
+                            JobPosting.title == title,
+                            JobPosting.company == company,
+                        )
+                        .first()
+                    )
+
+                if existing:
+                    skipped_count += 1
+                    continue
+
                 job = JobPosting(
-                    title=row["title"],
-                    company=row["company"],
-                    url=row.get("url"),
+                    title=title,
+                    company=company,
+                    url=url,
                     description=row.get("description"),
                     location=row.get("location"),
                     remote_status=row.get("remote_status"),
                 )
 
                 session.add(job)
-
-                # Get database ID
                 session.flush()
 
-                skills = extract_skills(
-                    row.get("description", "")
-                )
+                imported_count += 1
 
-                for skill_name in skills:
+        session.commit()
 
-                    skill = get_or_create_skill(
-                        session,
-                        skill_name
-                    )
+        print(
+            f"Jobs imported: {imported_count}"
+        )
 
-                    job_skill = JobSkill(
-                        job_id=job.id,
-                        skill_id=skill.id,
-                        confidence=1.0,
-                    )
-
-                    session.add(job_skill)
-
-            session.commit()
+        print(
+            f"Duplicate jobs skipped: {skipped_count}"
+        )
 
     finally:
         session.close()
